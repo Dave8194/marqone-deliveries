@@ -153,6 +153,18 @@ body.locked{overflow:hidden}
   .frame{aspect-ratio:16/10}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Controls remain below the picture, with no dimming overlay. */
+.priory-player{background:#0f0d0c;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.priory-player video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;cursor:pointer}
+.priory-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;background:var(--stage)}
+.priory-controls button{font:inherit;font-size:14px;color:var(--ivory);background:transparent;border:1px solid var(--muted);border-radius:6px;min-height:44px;padding:8px 12px;cursor:pointer}
+.priory-controls input{flex:1 1 140px;min-width:80px;accent-color:var(--glow);cursor:pointer;min-height:36px}
+.priory-controls .mono{font-size:12px;white-space:nowrap}
+.priory-player:fullscreen{display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;background:#000}
+.priory-player:fullscreen video{min-height:0;flex:1;width:100%;height:calc(100% - 90px);aspect-ratio:auto;object-fit:contain}
+.priory-player:fullscreen .priory-controls{flex:none}
+@media(max-width:520px){.priory-controls{gap:8px}.priory-controls input{flex-basis:calc(100% - 90px)}.priory-controls button{font-size:13px}}
 </style>
 </head>
 <body>
@@ -213,7 +225,17 @@ body.locked{overflow:hidden}
       </div>
       <div class="acts"><a class="btn ghost" href="https://drive.google.com/file/d/1nrRKf5m3Pmtqfl4hWX43mW1-u06Y5WVM/view" target="_blank" rel="noopener">Open film &amp; download ↗</a></div>
     </div>
-    <div class="player"><iframe src="https://drive.google.com/file/d/1nrRKf5m3Pmtqfl4hWX43mW1-u06Y5WVM/preview" title="The Priory — Show Home Film" allow="fullscreen" allowfullscreen></iframe></div>
+    <div class="priory-player" id="priory-player">
+      <video id="priory-video" controls playsinline preload="none" poster="the-priory-poster.jpg" aria-label="The Priory show home film"><source src="the-priory-film.mp4" type="video/mp4">Your browser cannot play this video. Please use the film download link above.</video>
+      <div class="priory-controls" id="priory-controls" hidden role="group" aria-label="Film controls">
+        <button type="button" id="priory-play" aria-label="Play film">Play</button>
+        <input id="priory-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek film">
+        <span id="priory-time" class="mono">0:00 / 1:28</span>
+        <button type="button" id="priory-mute" aria-label="Mute film">Mute</button>
+        <button type="button" id="priory-full" aria-label="Full screen">Full screen</button>
+      </div>
+      <p class="note" id="priory-error" hidden>Playback is unavailable. Please use “Open film &amp; download” above.</p>
+    </div>
   </div>
 </section>
 
@@ -394,5 +416,21 @@ window.MiniZip=(function(){
 })();
 </script>
 
+<script>
+(function(){
+ const box=document.getElementById('priory-player'),v=document.getElementById('priory-video'),bar=document.getElementById('priory-controls'),play=document.getElementById('priory-play'),seek=document.getElementById('priory-seek'),time=document.getElementById('priory-time'),mute=document.getElementById('priory-mute'),full=document.getElementById('priory-full'),error=document.getElementById('priory-error');
+ const fmt=n=>{n=Number.isFinite(n)?Math.floor(n):0;return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
+ function sync(){play.textContent=v.paused?'Play':'Pause';play.setAttribute('aria-label',v.paused?'Play film':'Pause film');mute.textContent=v.muted?'Unmute':'Mute';mute.setAttribute('aria-label',v.muted?'Unmute film':'Mute film');if(Number.isFinite(v.duration)){seek.max=v.duration;seek.value=v.currentTime;seek.setAttribute('aria-valuetext',fmt(v.currentTime)+' of '+fmt(v.duration));time.textContent=fmt(v.currentTime)+' / '+fmt(v.duration)}}
+ async function toggle(){if(v.paused){try{await v.play();error.hidden=true}catch(e){error.hidden=false}}else v.pause()}
+ play.addEventListener('click',toggle);v.addEventListener('click',toggle);
+ seek.addEventListener('input',()=>{if(Number.isFinite(v.duration))v.currentTime=Number(seek.value)});
+ mute.addEventListener('click',()=>{v.muted=!v.muted});
+ full.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(box.requestFullscreen)await box.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}catch(e){}});
+ document.addEventListener('fullscreenchange',()=>{full.textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+ ['play','pause','ended','timeupdate','loadedmetadata','volumechange'].forEach(e=>v.addEventListener(e,sync));
+ v.addEventListener('error',()=>{error.hidden=false});
+ v.controls=false;bar.hidden=false;
+})();
+</script>
 </body>
 </html>
